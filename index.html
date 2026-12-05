@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>express-validator-regex-timeout-sm — protección ReDoS para Node.js</title>
+<meta name="description" content="Una sola petición maliciosa puede congelar un servidor Node.js. Esta librería lo impide.">
+<style>
+:root{--bg:#0f1115;--card:#171a21;--ink:#e8e6e1;--mute:#9aa0aa;--acc:#f0b429;--ok:#5cc28a;--bad:#e5685e;--line:#2a2f39}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:0 20px 80px}
+a{color:var(--acc)}
+code{font:0.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:#222632;padding:1px 5px;border-radius:4px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font:14px/1.5 ui-monospace,Menlo,monospace}
+.hero{padding:72px 0 48px;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+h1{font-size:clamp(32px,6vw,54px);line-height:1.1;margin:.3em 0 .4em;font-weight:800}
+h1 em{font-style:normal;color:var(--acc)}
+.lede{font-size:20px;color:#cfcdc7;max-width:680px}
+.btns{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+.btn{padding:10px 18px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
+.btn.p{background:var(--acc);color:#111;border-color:var(--acc)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:40px 0}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.c b{display:block;color:var(--acc);margin-bottom:4px}
+h2{font-size:28px;margin:64px 0 8px}
+h2 small{display:block;font-size:14px;color:var(--mute);font-weight:400;letter-spacing:.06em;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.bar{height:10px;background:var(--bad);border-radius:3px}
+ol.layers{counter-reset:l;list-style:none;padding:0}
+ol.layers li{counter-increment:l;position:relative;padding:12px 12px 12px 52px;border-left:2px solid var(--line);margin-bottom:4px}
+ol.layers li::before{content:counter(l);position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#111;text-align:center;font-weight:700;font-size:14px;line-height:26px}
+.lim li{margin-bottom:6px}
+.lim li::marker{color:var(--bad)}
+.ok li::marker{color:var(--ok)}
+footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<main>
+
+<section class="hero">
+  <span class="tag">Librería open source · Node.js · seguridad</span>
+  <h1>Un solo texto malicioso puede <em>congelar un servidor</em>. Esta librería lo impide.</h1>
+  <p class="lede">Muchas aplicaciones revisan lo que escribe el usuario (un correo, un código, un nombre) con “patrones” de texto. Algunos patrones, ante un texto hecho a propósito, tardan horas en responder. Mientras tanto el servidor deja de atender a <strong>todos</strong> los demás usuarios. Esta librería pone un cronómetro a cada revisión: si tarda demasiado, la corta y rechaza el texto.</p>
+  <div class="btns">
+    <a class="btn p" href="https://github.com/Smejia11/express-validator-regex-timeout-sm">Ver el código en GitHub</a>
+    <a class="btn" href="#tecnico">Explicación técnica (2 min)</a>
+  </div>
+  <div class="three">
+    <div class="c"><b>El problema</b>Un atacante sin contraseña ni acceso especial envía 30 caracteres y la web se cae para todos.</div>
+    <div class="c"><b>La solución</b>Límite de tiempo y de tamaño en cada validación; si algo falla, se rechaza en vez de dejar pasar.</div>
+    <div class="c"><b>Cómo está hecha</b>Siguiendo las buenas prácticas de seguridad de la OpenSSF (Linux Foundation): pruebas, análisis automático y cadena de suministro protegida.</div>
+  </div>
+</section>
+
+<section id="tecnico">
+<h2><small>Para tech leads</small>El problema: ReDoS</h2>
+<p>Node.js ejecuta el JavaScript en un solo hilo. Una expresión regular con <em>backtracking</em> catastrófico, como <code>^(a+)+$</code>, crece de forma exponencial con la entrada. Mientras corre, el event loop está bloqueado: ninguna otra petición avanza. <code>express-validator</code> no tiene límite de tiempo para <code>.matches()</code>.</p>
+<table>
+<tr><th>Longitud de la entrada maliciosa</th><th>Tiempo medido</th><th></th></tr>
+<tr><td>20</td><td>44 ms</td><td><div class="bar" style="width:1%"></div></td></tr>
+<tr><td>22</td><td>169 ms</td><td><div class="bar" style="width:2%"></div></td></tr>
+<tr><td>24</td><td>583 ms</td><td><div class="bar" style="width:6%"></div></td></tr>
+<tr><td>26</td><td>2,3 s</td><td><div class="bar" style="width:25%"></div></td></tr>
+<tr><td>28</td><td>9,4 s</td><td><div class="bar" style="width:100%"></div></td></tr>
+<tr><td>40</td><td>≈ 10 horas (extrapolado)</td><td></td></tr>
+</table>
+
+<h2><small>Cómo funciona</small>Cinco capas de defensa</h2>
+<ol class="layers">
+  <li><strong>Allowlist de tipo:</strong> solo se evalúan strings; objetos o arrays se rechazan (evita la confusión de tipos).</li>
+  <li><strong>Longitud máxima</strong> (<code>maxLength</code>, 1000 por defecto): barata, se aplica antes de ejecutar la regex.</li>
+  <li><strong>Coincidencia completa</strong> (<code>fullMatch</code>): el patrón se envuelve como <code>^(?:p)$</code>, así un validador no acepta “basura válida + payload”.</li>
+  <li><strong>Límite de tiempo</strong> (<code>timeoutMs</code>, 50 ms): síncrono con <code>node:vm</code> o asíncrono en un pool de <code>worker_threads</code> que mata y reemplaza al worker colgado.</li>
+  <li><strong>Fallar cerrado:</strong> timeout, cola llena o pool caído = valor inválido. Nunca se acepta por defecto.</li>
+</ol>
+<pre>const { regexTimeoutAsync } = require('express-validator-regex-timeout-sm');
+
+app.post('/registro',
+  body('codigo').custom(regexTimeoutAsync('^(a+)+$', { timeoutMs: 50 })),
+  handler);</pre>
+<table>
+<tr><th></th><th><code>regexTimeout</code> (sync, vm)</th><th><code>regexTimeoutAsync</code> (worker pool)</th></tr>
+<tr><td>Costo por validación</td><td>≈ 0,1 ms</td><td>≈ 0,05 ms con worker caliente</td></tr>
+<tr><td>Arranque</td><td>ninguno</td><td>≈ 30–50 ms por worker (primer uso o tras un timeout)</td></tr>
+<tr><td>Event loop durante un ataque</td><td>bloqueado hasta <code>timeoutMs</code></td><td>libre</td></tr>
+<tr><td>Cuándo usarlo</td><td>poco tráfico, simplicidad</td><td>APIs públicas, producción</td></tr>
+</table>
+
+<h2><small>Para defender en entrevista</small>Decisiones de diseño</h2>
+<table>
+<tr><th>Decisión</th><th>Por qué</th><th>Alternativa descartada</th></tr>
+<tr><td>Cero dependencias de runtime</td><td>Menos superficie de ataque en la cadena de suministro</td><td>Usar RE2 nativo (binario compilado, otra sintaxis)</td></tr>
+<tr><td><code>fullMatch</code> activo por defecto</td><td>Valor seguro por defecto: la regex valida todo el input</td><td>Coincidencia parcial como <code>.test()</code></td></tr>
+<tr><td>Rechazar flags <code>g</code>/<code>y</code> y <code>m</code></td><td><code>g</code>/<code>y</code> guardan estado (<code>lastIndex</code>); <code>m</code> rompe el anclaje <code>^…$</code></td><td>Aceptarlos y documentar el riesgo</td></tr>
+<tr><td>Workers con <code>env: {}</code>, <code>execArgv: []</code> y <code>resourceLimits</code></td><td>Mínimo privilegio: no heredan secretos ni flags; memoria acotada</td><td>Workers con la configuración por defecto</td></tr>
+<tr><td><code>maxQueue</code> y <code>maxWaitMs</code></td><td>La cola no crece sin límite bajo ataque (otra forma de DoS)</td><td>Cola infinita</td></tr>
+<tr><td>Hooks <code>onTimeout</code> sin el input</td><td>Telemetría sin registrar datos del atacante (log forging, PII)</td><td>Pasar el valor al hook</td></tr>
+<tr><td>Rechazar opciones desconocidas</td><td>Un typo (<code>timeoutMS</code>) no debe desactivar en silencio una protección</td><td>Ignorarlas</td></tr>
+<tr><td>Núcleo CJS + wrapper ESM, tipos <code>.d.ts</code></td><td>Una sola implementación, funciona con <code>require</code> e <code>import</code></td><td>Doble build (riesgo de “dual package hazard”)</td></tr>
+</table>
+
+<h2><small>Honestidad técnica</small>Límites conocidos</h2>
+<ul class="lim">
+  <li>Protege contra <strong>entradas</strong> maliciosas, no contra <strong>patrones</strong> escritos por el usuario.</li>
+  <li><code>node:vm</code> no es un sandbox de seguridad; aquí solo se usa por su <code>timeout</code>.</li>
+  <li>El modo síncrono sigue bloqueando el event loop hasta <code>timeoutMs</code> por petición.</li>
+  <li>Reiniciar un worker cuesta ≈ 30–50 ms: un ataque sostenido degrada el rendimiento, aunque no tumba el servicio.</li>
+  <li>Es una mitigación, no una cura: lo ideal sigue siendo escribir regex sin backtracking o usar un motor lineal (RE2).</li>
+  <li><code>maxLength</code> cuenta unidades UTF-16, no caracteres visibles. Requiere Node ≥ 20.</li>
+</ul>
+
+<h2><small>Buenas prácticas OpenSSF</small>Cómo se construyó</h2>
+<ul class="ok">
+  <li><strong>118 pruebas</strong> en 25 archivos: unitarias, integración HTTP, inyección de fallos en el pool y pruebas diferenciales contra <code>RegExp</code> nativo.</li>
+  <li>CI en matriz de versiones de Node, con lint y tipos.</li>
+  <li>Análisis estático con <strong>CodeQL</strong> y evaluación con <strong>OpenSSF Scorecard</strong>.</li>
+  <li>GitHub Actions <strong>fijadas por SHA</strong> y tokens con permisos mínimos.</li>
+  <li>Dependabot con periodo de espera (cooldown) y <em>dependency review</em> en cada PR.</li>
+  <li>Publicación con procedencia (<em>provenance</em>) / trusted publishing.</li>
+  <li><code>SECURITY.md</code> con proceso de reporte de vulnerabilidades, y documentación en inglés y español.</li>
+</ul>
+<p>Estas prácticas vienen de mi estudio del curso <strong>LFD121 “Desarrollo de software seguro”</strong> de la OpenSSF; mis apuntes están en <a href="https://github.com/Smejia11/desarrollo-de-software-seguro-lfd121">github.com/Smejia11/desarrollo-de-software-seguro-lfd121</a>.</p>
+</section>
+
+<footer>
+  Santiago Mejía Oquendo · Desarrollador full stack (Node.js, TypeScript) · <a href="https://github.com/Smejia11">github.com/Smejia11</a>
+</footer>
+</main>
+</body>
+</html>
