@@ -48,6 +48,7 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:v
   <p class="lede">Muchas aplicaciones revisan lo que escribe el usuario (un correo, un código, un nombre) con “patrones” de texto. Algunos patrones, ante un texto hecho a propósito, tardan horas en responder. Mientras tanto el servidor deja de atender a <strong>todos</strong> los demás usuarios. Esta librería pone un cronómetro a cada revisión: si tarda demasiado, la corta y rechaza el texto.</p>
   <div class="btns">
     <a class="btn p" href="https://github.com/Smejia11/express-validator-regex-timeout-sm">Ver el código en GitHub</a>
+    <a class="btn" href="https://www.npmjs.com/package/express-validator-regex-timeout-sm">Ver en npm</a>
     <a class="btn" href="#tecnico">Explicación técnica (2 min)</a>
   </div>
   <div class="three">
@@ -78,7 +79,12 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:v
   <li><strong>Límite de tiempo</strong> (<code>timeoutMs</code>, 50 ms): síncrono con <code>node:vm</code> o asíncrono en un pool de <code>worker_threads</code> que mata y reemplaza al worker colgado.</li>
   <li><strong>Fallar cerrado:</strong> timeout, cola llena o pool caído = valor inválido. Nunca se acepta por defecto.</li>
 </ol>
-<pre>const { regexTimeoutAsync } = require('express-validator-regex-timeout-sm');
+<h3>Instalación</h3>
+<pre>npm install express-validator-regex-timeout-sm</pre>
+<p>Requiere Node.js ≥ 20 y <code>express-validator</code> en tu proyecto. Funciona con <code>require</code> e <code>import</code> e incluye tipos de TypeScript.</p>
+<h3>Uso</h3>
+<pre>const { body } = require('express-validator');
+const { regexTimeoutAsync } = require('express-validator-regex-timeout-sm');
 
 app.post('/registro',
   body('codigo').custom(regexTimeoutAsync('^(a+)+$', { timeoutMs: 50 })),
@@ -121,7 +127,7 @@ app.post('/registro',
   <li>Análisis estático con <strong>CodeQL</strong> y evaluación con <strong>OpenSSF Scorecard</strong>.</li>
   <li>GitHub Actions <strong>fijadas por SHA</strong> y tokens con permisos mínimos.</li>
   <li>Dependabot con periodo de espera (cooldown) y <em>dependency review</em> en cada PR.</li>
-  <li>Publicación con procedencia (<em>provenance</em>) / trusted publishing.</li>
+  <li>Flujo de publicación desde GitHub Actions con procedencia (<em>provenance</em>) y trusted publishing, con aprobación manual; la 1.0.0 se publicó manualmente con 2FA y las siguientes versiones saldrán firmadas por ese flujo.</li>
   <li><code>SECURITY.md</code> con proceso de reporte de vulnerabilidades, y documentación en inglés y español.</li>
 </ul>
 <p>Estas prácticas vienen de mi estudio del curso <strong>LFD121 “Desarrollo de software seguro”</strong> de la OpenSSF; mis apuntes están en <a href="https://github.com/Smejia11/desarrollo-de-software-seguro-lfd121">github.com/Smejia11/desarrollo-de-software-seguro-lfd121</a>.</p>
