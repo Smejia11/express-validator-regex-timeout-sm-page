@@ -4,16 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>express-validator-regex-timeout-sm — protección ReDoS para Node.js</title>
-<meta name="description" content="Una sola petición maliciosa puede congelar un servidor Node.js. Esta librería lo impide.">
+<meta name="description" content="Una sola petición maliciosa puede congelar un servidor Node.js. Esta librería lo impide. / One malicious request can freeze a Node.js server. This library prevents it.">
 <style>
 :root{--bg:#0f1115;--card:#171a21;--ink:#e8e6e1;--mute:#9aa0aa;--acc:#f0b429;--ok:#5cc28a;--bad:#e5685e;--line:#2a2f39}
 *{box-sizing:border-box}
+html[lang="es"] .en,html[lang="en"] .es{display:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:920px;margin:0 auto;padding:0 20px 80px}
 a{color:var(--acc)}
 code{font:0.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:#222632;padding:1px 5px;border-radius:4px}
 pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font:14px/1.5 ui-monospace,Menlo,monospace}
-.hero{padding:72px 0 48px;border-bottom:1px solid var(--line)}
+pre code{background:none;padding:0;font:inherit}
+.cm{color:var(--mute)}.yes{color:var(--ok)}.no{color:var(--bad)}
+.topbar{display:flex;justify-content:flex-end;padding-top:20px}
+.lang button{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--mute);padding:4px 12px;cursor:pointer}
+.lang button:first-child{border-radius:6px 0 0 6px}
+.lang button:last-child{border-radius:0 6px 6px 0;border-left:none}
+.lang button[aria-pressed="true"]{background:var(--acc);color:#111;border-color:var(--acc)}
+.hero{padding:48px 0 48px;border-bottom:1px solid var(--line)}
 .tag{display:inline-block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 h1{font-size:clamp(32px,6vw,54px);line-height:1.1;margin:.3em 0 .4em;font-weight:800}
 h1 em{font-style:normal;color:var(--acc)}
@@ -42,76 +50,136 @@ footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:v
 <body>
 <main>
 
+<div class="topbar">
+  <div class="lang" role="group" aria-label="Idioma / Language">
+    <button type="button" data-set-lang="es" aria-pressed="true">ES</button><button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+  </div>
+</div>
+
 <section class="hero">
-  <span class="tag">Librería open source · Node.js · seguridad</span>
-  <h1>Un solo texto malicioso puede <em>congelar un servidor</em>. Esta librería lo impide.</h1>
-  <p class="lede">Muchas aplicaciones revisan lo que escribe el usuario (un correo, un código, un nombre) con “patrones” de texto. Algunos patrones, ante un texto hecho a propósito, tardan horas en responder. Mientras tanto el servidor deja de atender a <strong>todos</strong> los demás usuarios. Esta librería pone un cronómetro a cada revisión: si tarda demasiado, la corta y rechaza el texto.</p>
+  <span class="tag es">Librería open source · Node.js · seguridad</span>
+  <span class="tag en">Open-source library · Node.js · security</span>
+  <h1 class="es">Un solo texto malicioso puede <em>congelar un servidor</em>. Esta librería lo impide.</h1>
+  <h1 class="en">A single malicious text can <em>freeze a server</em>. This library prevents it.</h1>
+  <p class="lede es">Muchas aplicaciones revisan lo que escribe el usuario (un correo, un código, un nombre) con “patrones” de texto. Algunos patrones, ante un texto hecho a propósito, tardan horas en responder. Mientras tanto el servidor deja de atender a <strong>todos</strong> los demás usuarios. Esta librería pone un cronómetro a cada revisión: si tarda demasiado, la corta y rechaza el texto.</p>
+  <p class="lede en">Many applications check what users type (an email, a code, a name) using text “patterns”. Faced with a carefully crafted text, some patterns take hours to answer. Meanwhile the server stops serving <strong>every</strong> other user. This library puts a timer on each check: if it takes too long, it stops it and rejects the text.</p>
   <div class="btns">
-    <a class="btn p" href="https://github.com/Smejia11/express-validator-regex-timeout-sm">Ver el código en GitHub</a>
-    <a class="btn" href="https://www.npmjs.com/package/express-validator-regex-timeout-sm">Ver en npm</a>
-    <a class="btn" href="#tecnico">Explicación técnica (2 min)</a>
+    <a class="btn p" href="https://github.com/Smejia11/express-validator-regex-timeout-sm"><span class="es">Ver el código en GitHub</span><span class="en">View the code on GitHub</span></a>
+    <a class="btn" href="https://www.npmjs.com/package/express-validator-regex-timeout-sm"><span class="es">Ver en npm</span><span class="en">View on npm</span></a>
+    <a class="btn" href="#tecnico"><span class="es">Explicación técnica (2 min)</span><span class="en">Technical overview (2 min)</span></a>
   </div>
   <div class="three">
-    <div class="c"><b>El problema</b>Un atacante sin contraseña ni acceso especial envía 30 caracteres y la web se cae para todos.</div>
-    <div class="c"><b>La solución</b>Límite de tiempo y de tamaño en cada validación; si algo falla, se rechaza en vez de dejar pasar.</div>
-    <div class="c"><b>Cómo está hecha</b>Siguiendo las buenas prácticas de seguridad de la OpenSSF (Linux Foundation): pruebas, análisis automático y cadena de suministro protegida.</div>
+    <div class="c es"><b>El problema</b>Un atacante sin contraseña ni acceso especial envía 30 caracteres y la web se cae para todos.</div>
+    <div class="c en"><b>The problem</b>An attacker with no password or special access sends 30 characters and the site goes down for everyone.</div>
+    <div class="c es"><b>La solución</b>Límite de tiempo y de tamaño en cada validación; si algo falla, se rechaza en vez de dejar pasar.</div>
+    <div class="c en"><b>The solution</b>A time and size limit on every validation; if anything goes wrong, the value is rejected instead of let through.</div>
+    <div class="c es"><b>Cómo está hecha</b>Siguiendo las buenas prácticas de seguridad de la OpenSSF (Linux Foundation): pruebas, análisis automático y cadena de suministro protegida.</div>
+    <div class="c en"><b>How it's built</b>Following the security best practices of the OpenSSF (Linux Foundation): tests, automated analysis and a protected supply chain.</div>
   </div>
 </section>
 
 <section id="tecnico">
-<h2><small>Para tech leads</small>El problema: ReDoS</h2>
-<p>Node.js ejecuta el JavaScript en un solo hilo. Una expresión regular con <em>backtracking</em> catastrófico, como <code>^(a+)+$</code>, crece de forma exponencial con la entrada. Mientras corre, el event loop está bloqueado: ninguna otra petición avanza. <code>express-validator</code> no tiene límite de tiempo para <code>.matches()</code>.</p>
+<h2 class="es"><small>Para tech leads</small>El problema: ReDoS</h2>
+<h2 class="en"><small>For tech leads</small>The problem: ReDoS</h2>
+<p class="es">Node.js ejecuta el JavaScript en un solo hilo. Una expresión regular con <em>backtracking</em> catastrófico, como <code>^(a+)+$</code>, crece de forma exponencial con la entrada. Mientras corre, el event loop está bloqueado: ninguna otra petición avanza. <code>express-validator</code> no tiene límite de tiempo para <code>.matches()</code>.</p>
+<p class="en">Node.js runs JavaScript on a single thread. A regular expression with catastrophic <em>backtracking</em>, such as <code>^(a+)+$</code>, grows exponentially with the input. While it runs, the event loop is blocked: no other request makes progress. <code>express-validator</code> has no time limit for <code>.matches()</code>.</p>
 <table>
-<tr><th>Longitud de la entrada maliciosa</th><th>Tiempo medido</th><th></th></tr>
+<tr><th><span class="es">Longitud de la entrada maliciosa</span><span class="en">Malicious input length</span></th><th><span class="es">Tiempo medido</span><span class="en">Measured time</span></th><th></th></tr>
 <tr><td>20</td><td>44 ms</td><td><div class="bar" style="width:1%"></div></td></tr>
 <tr><td>22</td><td>169 ms</td><td><div class="bar" style="width:2%"></div></td></tr>
 <tr><td>24</td><td>583 ms</td><td><div class="bar" style="width:6%"></div></td></tr>
-<tr><td>26</td><td>2,3 s</td><td><div class="bar" style="width:25%"></div></td></tr>
-<tr><td>28</td><td>9,4 s</td><td><div class="bar" style="width:100%"></div></td></tr>
-<tr><td>40</td><td>≈ 10 horas (extrapolado)</td><td></td></tr>
+<tr><td>26</td><td><span class="es">2,3 s</span><span class="en">2.3 s</span></td><td><div class="bar" style="width:25%"></div></td></tr>
+<tr><td>28</td><td><span class="es">9,4 s</span><span class="en">9.4 s</span></td><td><div class="bar" style="width:100%"></div></td></tr>
+<tr><td>40</td><td><span class="es">≈ 10 horas (extrapolado)</span><span class="en">≈ 10 hours (extrapolated)</span></td><td></td></tr>
 </table>
 
-<h2><small>Cómo funciona</small>Cinco capas de defensa</h2>
-<ol class="layers">
+<h2 class="es"><small>Cómo funciona</small>Cinco capas de defensa</h2>
+<h2 class="en"><small>How it works</small>Five layers of defense</h2>
+<ol class="layers es">
   <li><strong>Allowlist de tipo:</strong> solo se evalúan strings; objetos o arrays se rechazan (evita la confusión de tipos).</li>
   <li><strong>Longitud máxima</strong> (<code>maxLength</code>, 1000 por defecto): barata, se aplica antes de ejecutar la regex.</li>
   <li><strong>Coincidencia completa</strong> (<code>fullMatch</code>): el patrón se envuelve como <code>^(?:p)$</code>, así un validador no acepta “basura válida + payload”.</li>
   <li><strong>Límite de tiempo</strong> (<code>timeoutMs</code>, 50 ms): síncrono con <code>node:vm</code> o asíncrono en un pool de <code>worker_threads</code> que mata y reemplaza al worker colgado.</li>
   <li><strong>Fallar cerrado:</strong> timeout, cola llena o pool caído = valor inválido. Nunca se acepta por defecto.</li>
 </ol>
-<h3>Instalación</h3>
+<ol class="layers en">
+  <li><strong>Type allowlist:</strong> only strings are evaluated; objects and arrays are rejected (prevents type confusion).</li>
+  <li><strong>Maximum length</strong> (<code>maxLength</code>, 1000 by default): cheap, checked before the regex runs.</li>
+  <li><strong>Full match</strong> (<code>fullMatch</code>): the pattern is wrapped as <code>^(?:p)$</code>, so a validator can't accept “valid junk + payload”.</li>
+  <li><strong>Time limit</strong> (<code>timeoutMs</code>, 50 ms): synchronous with <code>node:vm</code>, or asynchronous in a <code>worker_threads</code> pool that kills and replaces a stuck worker.</li>
+  <li><strong>Fail closed:</strong> timeout, full queue or broken pool = invalid value. Nothing is accepted by default.</li>
+</ol>
+
+<h3 class="es">Instalación</h3>
+<h3 class="en">Installation</h3>
 <pre>npm install express-validator-regex-timeout-sm</pre>
-<p>Requiere Node.js ≥ 20 y <code>express-validator</code> en tu proyecto. Funciona con <code>require</code> e <code>import</code> e incluye tipos de TypeScript.</p>
-<h3>Uso</h3>
-<pre>const { body } = require('express-validator');
+<p class="es">Requiere Node.js ≥ 20. Funciona con <code>require</code> e <code>import</code> e incluye tipos de TypeScript. <code>express-validator</code> es opcional: los validadores son funciones normales para <code>.custom()</code> y la librería no lo importa.</p>
+<p class="en">Requires Node.js ≥ 20. Works with <code>require</code> and <code>import</code> and ships TypeScript types. <code>express-validator</code> is optional: the validators are plain functions for <code>.custom()</code> and the library does not import it.</p>
+
+<h3 class="es">Uso</h3>
+<h3 class="en">Usage</h3>
+<pre><code>const { body } = require('express-validator');
 const { regexTimeoutAsync } = require('express-validator-regex-timeout-sm');
 
-app.post('/registro',
-  body('codigo').custom(regexTimeoutAsync('^(a+)+$', { timeoutMs: 50 })),
-  handler);</pre>
+app.post('/users',
+  body('username').custom(
+    regexTimeoutAsync(/[a-z0-9_]{3,16}/, { maxLength: 16 })
+  ),
+  handler
+);
+
+<span class="cm">// "santi_dev"        </span><span class="yes">✓ accepted</span>
+<span class="cm">// "Santi Dev!"       </span><span class="no">✗ "Value has an invalid format"</span>
+<span class="cm">// "a".repeat(5000)   </span><span class="no">✗ "Value must be at most 16 characters long"</span>
+<span class="cm">//                      (rejected before the regex even runs)</span>
+<span class="cm">// ["santi", "dev"]   </span><span class="no">✗ "Value must be a string"</span></code></pre>
+
+<h3 class="es">El ataque, detenido</h3>
+<h3 class="en">The attack, stopped</h3>
+<pre><code><span class="cm">// A vulnerable pattern: (a+)+</span>
+const check = regexTimeoutAsync(/(a+)+/, { timeoutMs: 50 });
+
+await check('a'.repeat(40) + '!');
+<span class="cm">// Without this library: the server freezes for ~10 hours</span>
+<span class="cm">// With it: </span><span class="no">✗ "Value could not be validated in time"</span><span class="cm"> after 50 ms</span>
+<span class="cm">//          and every other request keeps working </span><span class="yes">✓</span></code></pre>
+
 <table>
 <tr><th></th><th><code>regexTimeout</code> (sync, vm)</th><th><code>regexTimeoutAsync</code> (worker pool)</th></tr>
-<tr><td>Costo por validación</td><td>≈ 0,1 ms</td><td>≈ 0,05 ms con worker caliente</td></tr>
-<tr><td>Arranque</td><td>ninguno</td><td>≈ 30–50 ms por worker (primer uso o tras un timeout)</td></tr>
-<tr><td>Event loop durante un ataque</td><td>bloqueado hasta <code>timeoutMs</code></td><td>libre</td></tr>
-<tr><td>Cuándo usarlo</td><td>poco tráfico, simplicidad</td><td>APIs públicas, producción</td></tr>
+<tr><td><span class="es">Costo por validación</span><span class="en">Cost per validation</span></td><td><span class="es">≈ 0,1 ms</span><span class="en">≈ 0.1 ms</span></td><td><span class="es">≈ 0,05 ms con worker caliente</span><span class="en">≈ 0.05 ms on a warm worker</span></td></tr>
+<tr><td><span class="es">Arranque</span><span class="en">Start-up</span></td><td><span class="es">ninguno</span><span class="en">none</span></td><td><span class="es">≈ 30–50 ms por worker (primer uso o tras un timeout)</span><span class="en">≈ 30–50 ms per worker (first use or after a timeout)</span></td></tr>
+<tr><td><span class="es">Event loop durante un ataque</span><span class="en">Event loop during an attack</span></td><td><span class="es">bloqueado hasta <code>timeoutMs</code></span><span class="en">blocked for up to <code>timeoutMs</code></span></td><td><span class="es">libre</span><span class="en">free</span></td></tr>
+<tr><td><span class="es">Cuándo usarlo</span><span class="en">When to use it</span></td><td><span class="es">poco tráfico, simplicidad</span><span class="en">low traffic, simplicity</span></td><td><span class="es">APIs públicas, producción</span><span class="en">public APIs, production</span></td></tr>
 </table>
 
-<h2><small>Para defender en entrevista</small>Decisiones de diseño</h2>
-<table>
+<h2 class="es"><small>Para defender en entrevista</small>Decisiones de diseño</h2>
+<h2 class="en"><small>Ready to defend in an interview</small>Design decisions</h2>
+<table class="es">
 <tr><th>Decisión</th><th>Por qué</th><th>Alternativa descartada</th></tr>
 <tr><td>Cero dependencias de runtime</td><td>Menos superficie de ataque en la cadena de suministro</td><td>Usar RE2 nativo (binario compilado, otra sintaxis)</td></tr>
 <tr><td><code>fullMatch</code> activo por defecto</td><td>Valor seguro por defecto: la regex valida todo el input</td><td>Coincidencia parcial como <code>.test()</code></td></tr>
-<tr><td>Rechazar flags <code>g</code>/<code>y</code> y <code>m</code></td><td><code>g</code>/<code>y</code> guardan estado (<code>lastIndex</code>); <code>m</code> rompe el anclaje <code>^…$</code></td><td>Aceptarlos y documentar el riesgo</td></tr>
+<tr><td>Rechazar las flags <code>g</code>/<code>y</code>, y <code>m</code> cuando <code>fullMatch</code> está activo</td><td><code>g</code>/<code>y</code> guardan estado (<code>lastIndex</code>); <code>m</code> rompe el anclaje <code>^…$</code></td><td>Aceptarlas y documentar el riesgo</td></tr>
 <tr><td>Workers con <code>env: {}</code>, <code>execArgv: []</code> y <code>resourceLimits</code></td><td>Mínimo privilegio: no heredan secretos ni flags; memoria acotada</td><td>Workers con la configuración por defecto</td></tr>
 <tr><td><code>maxQueue</code> y <code>maxWaitMs</code></td><td>La cola no crece sin límite bajo ataque (otra forma de DoS)</td><td>Cola infinita</td></tr>
 <tr><td>Hooks <code>onTimeout</code> sin el input</td><td>Telemetría sin registrar datos del atacante (log forging, PII)</td><td>Pasar el valor al hook</td></tr>
 <tr><td>Rechazar opciones desconocidas</td><td>Un typo (<code>timeoutMS</code>) no debe desactivar en silencio una protección</td><td>Ignorarlas</td></tr>
 <tr><td>Núcleo CJS + wrapper ESM, tipos <code>.d.ts</code></td><td>Una sola implementación, funciona con <code>require</code> e <code>import</code></td><td>Doble build (riesgo de “dual package hazard”)</td></tr>
 </table>
+<table class="en">
+<tr><th>Decision</th><th>Why</th><th>Rejected alternative</th></tr>
+<tr><td>Zero runtime dependencies</td><td>Smaller supply-chain attack surface</td><td>Native RE2 (compiled binary, different syntax)</td></tr>
+<tr><td><code>fullMatch</code> on by default</td><td>Secure default: the regex validates the whole input</td><td>Partial match like <code>.test()</code></td></tr>
+<tr><td>Reject the <code>g</code>/<code>y</code> flags, and <code>m</code> when <code>fullMatch</code> is on</td><td><code>g</code>/<code>y</code> keep state (<code>lastIndex</code>); <code>m</code> breaks the <code>^…$</code> anchoring</td><td>Accept them and document the risk</td></tr>
+<tr><td>Workers with <code>env: {}</code>, <code>execArgv: []</code> and <code>resourceLimits</code></td><td>Least privilege: no inherited secrets or flags; bounded memory</td><td>Workers with default settings</td></tr>
+<tr><td><code>maxQueue</code> and <code>maxWaitMs</code></td><td>The queue can't grow without limit under attack (another form of DoS)</td><td>Unbounded queue</td></tr>
+<tr><td><code>onTimeout</code> hooks without the input</td><td>Telemetry without logging attacker data (log forging, PII)</td><td>Pass the value to the hook</td></tr>
+<tr><td>Reject unknown options</td><td>A typo (<code>timeoutMS</code>) must not silently disable a protection</td><td>Ignore them</td></tr>
+<tr><td>CJS core + ESM wrapper, <code>.d.ts</code> types</td><td>One implementation, works with <code>require</code> and <code>import</code></td><td>Dual build (“dual package hazard”)</td></tr>
+</table>
 
-<h2><small>Honestidad técnica</small>Límites conocidos</h2>
-<ul class="lim">
+<h2 class="es"><small>Honestidad técnica</small>Límites conocidos</h2>
+<h2 class="en"><small>Technical honesty</small>Known limitations</h2>
+<ul class="lim es">
   <li>Protege contra <strong>entradas</strong> maliciosas, no contra <strong>patrones</strong> escritos por el usuario.</li>
   <li><code>node:vm</code> no es un sandbox de seguridad; aquí solo se usa por su <code>timeout</code>.</li>
   <li>El modo síncrono sigue bloqueando el event loop hasta <code>timeoutMs</code> por petición.</li>
@@ -119,9 +187,18 @@ app.post('/registro',
   <li>Es una mitigación, no una cura: lo ideal sigue siendo escribir regex sin backtracking o usar un motor lineal (RE2).</li>
   <li><code>maxLength</code> cuenta unidades UTF-16, no caracteres visibles. Requiere Node ≥ 20.</li>
 </ul>
+<ul class="lim en">
+  <li>It protects against malicious <strong>input</strong>, not against <strong>patterns</strong> written by users.</li>
+  <li><code>node:vm</code> is not a security sandbox; it is used here only for its <code>timeout</code>.</li>
+  <li>Sync mode still blocks the event loop for up to <code>timeoutMs</code> per request.</li>
+  <li>Restarting a worker costs ≈ 30–50 ms: a sustained attack degrades performance, but doesn't take the service down.</li>
+  <li>It's a mitigation, not a cure: the ideal is still to write regexes without backtracking or use a linear engine (RE2).</li>
+  <li><code>maxLength</code> counts UTF-16 code units, not visible characters. Requires Node ≥ 20.</li>
+</ul>
 
-<h2><small>Buenas prácticas OpenSSF</small>Cómo se construyó</h2>
-<ul class="ok">
+<h2 class="es"><small>Buenas prácticas OpenSSF</small>Cómo se construyó</h2>
+<h2 class="en"><small>OpenSSF best practices</small>How it was built</h2>
+<ul class="ok es">
   <li><strong>118 pruebas</strong> en 25 archivos: unitarias, integración HTTP, inyección de fallos en el pool y pruebas diferenciales contra <code>RegExp</code> nativo.</li>
   <li>CI en matriz de versiones de Node, con lint y tipos.</li>
   <li>Análisis estático con <strong>CodeQL</strong> y evaluación con <strong>OpenSSF Scorecard</strong>.</li>
@@ -130,12 +207,38 @@ app.post('/registro',
   <li>Flujo de publicación desde GitHub Actions con procedencia (<em>provenance</em>) y trusted publishing, con aprobación manual; la 1.0.0 se publicó manualmente con 2FA y las siguientes versiones saldrán firmadas por ese flujo.</li>
   <li><code>SECURITY.md</code> con proceso de reporte de vulnerabilidades, y documentación en inglés y español.</li>
 </ul>
-<p>Estas prácticas vienen de mi estudio del curso <strong>LFD121 “Desarrollo de software seguro”</strong> de la OpenSSF; mis apuntes están en <a href="https://github.com/Smejia11/desarrollo-de-software-seguro-lfd121">github.com/Smejia11/desarrollo-de-software-seguro-lfd121</a>.</p>
+<ul class="ok en">
+  <li><strong>118 tests</strong> in 25 files: unit, HTTP integration, fault injection in the pool and differential tests against native <code>RegExp</code>.</li>
+  <li>CI across a matrix of Node versions, with lint and type checks.</li>
+  <li>Static analysis with <strong>CodeQL</strong> and assessment with <strong>OpenSSF Scorecard</strong>.</li>
+  <li>GitHub Actions <strong>pinned by SHA</strong> and least-privilege tokens.</li>
+  <li>Dependabot with a cooldown period and <em>dependency review</em> on every PR.</li>
+  <li>Release workflow from GitHub Actions with provenance and trusted publishing, with manual approval; 1.0.0 was published manually with 2FA, and the next versions will be signed by that workflow.</li>
+  <li><code>SECURITY.md</code> with a vulnerability reporting process, and documentation in English and Spanish.</li>
+</ul>
+<p class="es">Estas prácticas vienen de mi estudio del curso <strong>LFD121 “Desarrollo de software seguro”</strong> de la OpenSSF; mis apuntes están en <a href="https://github.com/Smejia11/desarrollo-de-software-seguro-lfd121">github.com/Smejia11/desarrollo-de-software-seguro-lfd121</a>.</p>
+<p class="en">These practices come from my study of the OpenSSF course <strong>LFD121 “Developing Secure Software”</strong>; my notes are at <a href="https://github.com/Smejia11/desarrollo-de-software-seguro-lfd121">github.com/Smejia11/desarrollo-de-software-seguro-lfd121</a>.</p>
 </section>
 
 <footer>
-  Santiago Mejía Oquendo · Desarrollador full stack (Node.js, TypeScript) · <a href="https://github.com/Smejia11">github.com/Smejia11</a>
+  <span class="es">Santiago Mejía Oquendo · Desarrollador full stack (Node.js, TypeScript) · <a href="https://github.com/Smejia11">github.com/Smejia11</a></span>
+  <span class="en">Santiago Mejía Oquendo · Full-stack developer (Node.js, TypeScript) · <a href="https://github.com/Smejia11">github.com/Smejia11</a></span>
 </footer>
 </main>
+<script>
+(function () {
+  var buttons = document.querySelectorAll('[data-set-lang]');
+  function setLang(lang) {
+    document.documentElement.lang = lang;
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.setLang === lang)); });
+    try { localStorage.setItem('lang', lang); } catch (e) {}
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.setLang); }); });
+  var saved = null;
+  try { saved = localStorage.getItem('lang'); } catch (e) {}
+  var nav = (navigator.language || 'es').toLowerCase();
+  setLang(saved || (nav.indexOf('en') === 0 ? 'en' : 'es'));
+})();
+</script>
 </body>
 </html>
